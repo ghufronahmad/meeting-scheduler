@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organizer {
+  id            String             @id @default(cuid())
+  timezone      String             @default("UTC")
+  
+  settings      OrganizerSettings?
+  bookings      Booking[]
+  blackoutDates BlackoutDate[]
+}
+
+model OrganizerSettings {
+  id            String    @id @default(cuid())
+  organizer     Organizer @relation(fields: [organizerId], references: [id])
+  organizerId   String    @unique // Setiap organizer hanya punya 1 setting
+
+  meetingDuration Int       @default(30)
+
+  bufferBefore  Int       @default(0)
+  bufferAfter   Int       @default(0)
+
+  minNoticeHours Int      @default(24)
+  workingHours  Json      @default("{}")
+}
+
+model BlackoutDate {
+  id          String   @id @default(cuid())
+  organizer   Organizer @relation(fields: [organizerId], references: [id])
+  organizerId String
+
+  startTime   DateTime
+  endTime     DateTime
+  title       String? // Opsional, misal "Libur Nasional"
+}
+
+model Booking {
+  id           String    @id @default(cuid())
+  organizer    Organizer @relation(fields: [organizerId], references: [id])
+  organizerId  String
+
+  startTime    DateTime
+  endTime      DateTime
+
+  inviteeName  String
+  inviteeEmail String
+
+  @@unique([organizerId, startTime])
+}
